@@ -128,19 +128,46 @@ class HuffmanNode implements Comparable<HuffmanNode> {
 }
 
 class HuffmanTreeBuilder {
-    HuffmanNode build(Map<Character,Long> frequencies) {
-        PriorityQueue<HuffmanNode> q=new PriorityQueue<>(); frequencies.forEach((c,f)->q.add(new HuffmanNode(c,f,null,null)));
-        if(q.isEmpty()) return null;
-        while(q.size()>1) { HuffmanNode a=q.remove(),b=q.remove(); q.add(new HuffmanNode('\0',a.frequency+b.frequency,a,b)); }
-        return q.remove();
+    /** Builds a Huffman tree from character frequencies, or returns null when empty. */
+    HuffmanNode build(Map<Character, Long> frequencies) {
+        if (frequencies == null || frequencies.isEmpty()) {
+            return null;
+        }
+        PriorityQueue<HuffmanNode> queue = new PriorityQueue<>();
+        for (Map.Entry<Character, Long> entry : frequencies.entrySet()) {
+            Long freq = entry.getValue();
+            if (freq == null || freq <= 0) {
+                throw new ValidationException("Character frequency must be positive.");
+            }
+            queue.add(new HuffmanNode(entry.getKey(), freq, null, null));
+        }
+        while (queue.size() > 1) {
+            HuffmanNode left = queue.remove();
+            HuffmanNode right = queue.remove();
+            queue.add(new HuffmanNode('\0', left.frequency + right.frequency, left, right));
+        }
+        return queue.remove();
     }
 }
 
 class CodeTableBuilder {
-    Map<Character,String> build(HuffmanNode root) { Map<Character,String> result=new TreeMap<>(); if(root!=null) walk(root,"",result); return result; }
-    private void walk(HuffmanNode n,String prefix,Map<Character,String> out) {
-        if(n.isLeaf()) { out.put(n.character,prefix.isEmpty()?"0":prefix); return; }
-        walk(n.left,prefix+"0",out); walk(n.right,prefix+"1",out);
+    /** Generates prefix-free binary codes from a Huffman tree (left=0, right=1). */
+    Map<Character, String> build(HuffmanNode root) {
+        Map<Character, String> result = new TreeMap<>();
+        if (root != null) {
+            walk(root, "", result);
+        }
+        return result;
+    }
+
+    private void walk(HuffmanNode node, String prefix, Map<Character, String> out) {
+        if (node.isLeaf()) {
+            // Single-character input has no branches, so assign "0" as its code.
+            out.put(node.character, prefix.isEmpty() ? "0" : prefix);
+            return;
+        }
+        walk(node.left, prefix + "0", out);
+        walk(node.right, prefix + "1", out);
     }
 }
 
@@ -158,20 +185,65 @@ class BitReader {
 }
 
 class HuffmanCodec {
-    private final HuffmanTreeBuilder trees=new HuffmanTreeBuilder(); private final CodeTableBuilder tables=new CodeTableBuilder();
+    private final HuffmanTreeBuilder trees = new HuffmanTreeBuilder();
+    private final CodeTableBuilder tables = new CodeTableBuilder();
+
+    /** Encodes text into a frequency table, Huffman code map, and packed bitstream. */
     EncodedText encode(String text) {
-        Map<Character,Long> freq=text.chars().mapToObj(i->(char)i).collect(Collectors.groupingBy(c->c,TreeMap::new,Collectors.counting()));
-        HuffmanNode root=trees.build(freq); Map<Character,String> codes=tables.build(root); BitWriter writer=new BitWriter();
-        text.chars().mapToObj(i->(char)i).forEach(c->writer.write(codes.get(c)));
-        return new EncodedText(freq,codes,writer.finish(),text.length());
+        if (text == null) {
+            throw new ValidationException("Input text cannot be null.");
+        }
+        Map<Character, Long> freq = countFrequencies(text);
+        HuffmanNode root = trees.build(freq);
+        Map<Character, String> codes = tables.build(root);
+        BitWriter writer = new BitWriter();
+        for (int i = 0; i < text.length(); i++) {
+            writer.write(codes.get(text.charAt(i)));
+        }
+        return new EncodedText(freq, codes, writer.finish(), text.length());
     }
-    String decode(Map<Character,Long> frequencies,byte[] payload,long charCount) {
-        HuffmanNode root=trees.build(frequencies); if(charCount==0) return "";
-        if(root==null) throw new ValidationException("Compressed file has no character table.");
-        if(root.isLeaf()) return String.valueOf(root.character).repeat(Math.toIntExact(charCount));
-        StringBuilder out=new StringBuilder(); BitReader bits=new BitReader(payload); HuffmanNode node=root;
-        while(out.length()<charCount) { int bit=bits.readBit(); if(bit<0) throw new ValidationException("Compressed data ended unexpectedly."); node=bit==0?node.left:node.right; if(node.isLeaf()) { out.append(node.character); node=root; } }
+
+    /** Rebuilds the Huffman tree from frequencies and decodes exactly charCount characters. */
+    String decode(Map<Character, Long> frequencies, byte[] payload, long charCount) {
+        if (charCount < 0) {
+            throw new ValidationException("Invalid character count.");
+        }
+        if (charCount == 0) {
+            return "";
+        }
+        if (frequencies == null || payload == null) {
+            throw new ValidationException("Compressed data is incomplete.");
+        }
+        HuffmanNode root = trees.build(frequencies);
+        if (root == null) {
+            throw new ValidationException("Compressed file has no character table.");
+        }
+        if (root.isLeaf()) {
+            return String.valueOf(root.character).repeat(Math.toIntExact(charCount));
+        }
+        StringBuilder out = new StringBuilder();
+        BitReader bits = new BitReader(payload);
+        HuffmanNode node = root;
+        while (out.length() < charCount) {
+            int bit = bits.readBit();
+            if (bit < 0) {
+                throw new ValidationException("Compressed data ended unexpectedly.");
+            }
+            node = (bit == 0) ? node.left : node.right;
+            if (node.isLeaf()) {
+                out.append(node.character);
+                node = root;
+            }
+        }
         return out.toString();
+    }
+
+    private Map<Character, Long> countFrequencies(String text) {
+        Map<Character, Long> freq = new TreeMap<>();
+        for (int i = 0; i < text.length(); i++) {
+            freq.merge(text.charAt(i), 1L, Long::sum);
+        }
+        return freq;
     }
 }
 
