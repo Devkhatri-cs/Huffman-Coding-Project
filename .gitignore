@@ -10,3 +10,9 @@ work/
 *.huf
 restored.txt
 sample-restored.txt
+
+# macOS and IDE files
+.DS_Store
+.idea/
+*.iml
+.vscode/
