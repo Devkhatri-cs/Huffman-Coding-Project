@@ -76,3 +76,19 @@ For a quick demo, choose option 1 and use `sample-input.txt`. Save the archive a
 - `huffman_code` stores each character's Huffman code for that record.
 
 The `.huf` archive carries its own frequency table, so decompression does not need MySQL after the archive has been created.
+
+## Environment variables
+
+- `DB_URL` (optional): JDBC connection string. Defaults to `jdbc:mysql://localhost:3306/huffman_db?useSSL=false&serverTimezone=UTC`.
+- `DB_USER` (optional): MySQL username. Defaults to `root`.
+- `DB_PASSWORD` (optional): MySQL password. Defaults to an empty string.
+
+## `.huf` archive format
+
+Each `.huf` file written by `CompressionFileFormat` stores:
+
+1. **Magic header (`4` bytes):** `0x48554631` (`HUF1`).
+2. **Character count (`8` bytes `long`):** total UTF-16 `char` count of the original text.
+3. **Frequency table size (`4` bytes `int`):** number of unique characters.
+4. **Frequency entries:** each entry stores a `2`-byte `char` followed by an `8`-byte `long` frequency.
+5. **Payload length (`4` bytes `int`) + bitstream bytes:** packed Huffman-encoded payload.
