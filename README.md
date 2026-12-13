@@ -36,6 +36,22 @@ java -cp "out;lib\*" huffman.HuffmanCompressorApp
 
 If your MySQL password is blank, use `set "DB_PASSWORD="`. If you open a new CMD window, set these variables again.
 
+## Compile and run (macOS / Linux)
+
+Open a terminal in this project folder and set the database credentials:
+
+```bash
+export DB_USER=root
+export DB_PASSWORD="your_mysql_password"
+```
+
+Then compile and launch (note the `:` classpath separator on macOS/Linux):
+
+```bash
+javac -cp "lib/*" -d out HuffmanCompressorApp.java
+java -cp "out:lib/*" huffman.HuffmanCompressorApp
+```
+
 ## Menu and demonstration
 
 - **1 - Compress text file:** enter the input text file path and a destination `.huf` path. The program prints character frequencies, Huffman codes, original/compressed sizes, the original-to-compressed ratio, space saved, and whether restoring the saved archive reproduces the original text.
