@@ -1,0 +1,1 @@
+Copy the extracted mysql-connector-j-*.jar file into this folder before compiling.

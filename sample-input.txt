@@ -1,0 +1,4 @@
+Huffman coding compresses repeated text.
+Huffman coding gives shorter codes to frequent characters.
+Repeated text can often be represented with fewer bits.
+This sample demonstrates Huffman text compression and decompression.

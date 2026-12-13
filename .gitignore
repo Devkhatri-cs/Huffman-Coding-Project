@@ -1,0 +1,12 @@
+
+# Compiled Java files
+*.class
+
+# Output folders
+out/
+work/
+
+# Generated compression files
+*.huf
+restored.txt
+sample-restored.txt
